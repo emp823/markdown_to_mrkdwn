@@ -1,0 +1,76 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require "optparse"
+
+begin
+  require_relative "../lib/markdown_to_mrkdwn"
+rescue LoadError
+  warn "Could not load markdown_to_mrkdwn library. Ensure you're running from the gem root or installed the gem."
+  exit 1
+end
+
+options = {
+  heading: :bold,
+  keep_hr: false
+}
+
+parser = OptionParser.new do |opts|
+  opts.banner = "Usage: markdown_to_mrkdwn [options] [FILE]"
+  opts.separator ""
+  opts.separator "Convert Markdown to Slack mrkdwn format"
+  opts.separator ""
+  opts.separator "Options:"
+
+  opts.on("--plain-headings", "Do not bold headings") { options[:heading] = :plain }
+  opts.on("--keep-hr", "Keep horizontal rules as --- or ***") { options[:keep_hr] = true }
+  opts.on("-v", "--version", "Show version") do
+    puts "markdown_to_mrkdwn #{MarkdownToMrkdwn::VERSION}"
+    exit 0
+  end
+  opts.on("-h", "--help", "Show this help") do
+    puts opts
+    exit 0
+  end
+
+  opts.separator ""
+  opts.separator "Examples:"
+  opts.separator "  echo '# Title' | markdown_to_mrkdwn"
+  opts.separator "  markdown_to_mrkdwn README.md"
+  opts.separator "  markdown_to_mrkdwn --plain-headings file.md"
+end
+
+begin
+  parser.parse!
+rescue OptionParser::InvalidOption => e
+  warn "Error: #{e.message}"
+  warn "Use --help for usage information"
+  exit 1
+end
+
+input = begin
+  if ARGV[0]
+    unless File.exist?(ARGV[0])
+      warn "Error: File '#{ARGV[0]}' not found"
+      exit 1
+    end
+    unless File.readable?(ARGV[0])
+      warn "Error: File '#{ARGV[0]}' is not readable"
+      exit 1
+    end
+    File.read(ARGV[0])
+  else
+    $stdin.read
+  end
+rescue StandardError => e
+  warn "Error reading input: #{e.message}"
+  exit 1
+end
+
+begin
+  result = MarkdownToMrkdwn.convert(input, **options)
+  puts result
+rescue StandardError => e
+  warn "Error converting markdown: #{e.message}"
+  exit 1
+end

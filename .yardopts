@@ -1,0 +1,7 @@
+--markup markdown
+--markup-provider redcarpet
+--readme README.md
+--files CHANGELOG.md,CONTRIBUTING.md
+--output-dir doc
+lib/**/*.rb
+-
